@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tickets
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tickets"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/tickets
+    ports: ["127.0.0.1:8001:8001"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  ui:
+    build: .
+    command: streamlit run ui.py --server.address 0.0.0.0 --server.port 8502 --server.headless true
+    environment:
+      API_URL: http://api:8001
+    ports: ["127.0.0.1:8502:8502"]
+    depends_on: [api]
+
+volumes:
+  dbdata:
